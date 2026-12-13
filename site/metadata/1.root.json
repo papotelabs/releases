@@ -1,0 +1,71 @@
+{
+  "signed": {
+    "_type": "root",
+    "spec_version": "1.0.0",
+    "consistent_snapshot": false,
+    "version": 1,
+    "expires": "2029-12-02T23:35:16.454831800Z",
+    "keys": {
+      "04f20950ace69df81aca3627227c3752378955b4c30ed4025cdeddcc26ddc85f": {
+        "keytype": "ed25519",
+        "keyval": {
+          "public": "71c7fc1479acf474bf032f285adea06ff9be85a602c065617774e02afee80d81"
+        },
+        "scheme": "ed25519"
+      },
+      "85298657cffaeab3206a04349652ba58dba17be3c16e5377070bb3abfcb26964": {
+        "keytype": "ed25519",
+        "keyval": {
+          "public": "6adcbb9eeafce7ed17e128c50c377b3d6ce5ca4c1b46a15f986d9561064c7695"
+        },
+        "scheme": "ed25519"
+      },
+      "0db8ccc9016063c935114ebc6fac0979969d06ef9dbd8a7e3d3cf2266627a5de": {
+        "keytype": "ed25519",
+        "keyval": {
+          "public": "0b6e794df8290c1c68c88bb800080febb4fe7eed09202f22ddb93837d9d34739"
+        },
+        "scheme": "ed25519"
+      },
+      "e9fbfa6b75b38b960e637f44c33e906de8f66d819594592d4d8225837a8ea209": {
+        "keytype": "ed25519",
+        "keyval": {
+          "public": "fdee88588a685d44237df75a866eafcfc71d33b46da8ec8191113147209a5b73"
+        },
+        "scheme": "ed25519"
+      }
+    },
+    "roles": {
+      "timestamp": {
+        "keyids": [
+          "e9fbfa6b75b38b960e637f44c33e906de8f66d819594592d4d8225837a8ea209"
+        ],
+        "threshold": 1
+      },
+      "snapshot": {
+        "keyids": [
+          "85298657cffaeab3206a04349652ba58dba17be3c16e5377070bb3abfcb26964"
+        ],
+        "threshold": 1
+      },
+      "root": {
+        "keyids": [
+          "0db8ccc9016063c935114ebc6fac0979969d06ef9dbd8a7e3d3cf2266627a5de"
+        ],
+        "threshold": 1
+      },
+      "targets": {
+        "keyids": [
+          "04f20950ace69df81aca3627227c3752378955b4c30ed4025cdeddcc26ddc85f"
+        ],
+        "threshold": 1
+      }
+    }
+  },
+  "signatures": [
+    {
+      "keyid": "0db8ccc9016063c935114ebc6fac0979969d06ef9dbd8a7e3d3cf2266627a5de",
+      "sig": "78bbb6a898be7a61eb94e2dfea2cd8ebeb287147a6a9a3bd2059807776b076405742e852bb70b0441ab9910b16c8a526a747b64915a8cf3d8face37fec2bae0e"
+    }
+  ]
+}

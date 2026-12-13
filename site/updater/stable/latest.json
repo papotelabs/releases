@@ -1,0 +1,11 @@
+{
+  "version": "0.1.13",
+  "notes": "**Papote now updates from GitHub.** From this version on, Papote checks for updates at papotelabs.github.io/releases and downloads them from this page. Papote 0.1.12 and earlier still look at the old address and will not offer this version: download the installer below and install it once by hand.\n\n### Added\n\n- A conversation's tools can change while it runs: the agent chip's Tools entry lists the tools it has, with Remove, and the workspace's tools it lacks, with Add. **Also in the agent's file** keeps the change in the agent's file too.\n- An agent can ask for a tool it was not given (`papote.request_tool`, with a reason). Your approval level decides: added at once, asked on a card, or refused.\n- A plugin's page view can propose a new conversation when you press a button in it.\n\n### Changed\n\n- The updater closes the security alerts on the zip library it used.\n- Papote and its 16 bundled plugins are built with Rust 1.90 and rebuilt for 0.1.13.\n",
+  "pub_date": "2026-12-13T21:49:22Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTTllzUUxOM0xUdWt5eVA0SkVqRGVQMTFTMTVXOEdUeWlDY3kwdnpyNS9waDNxWmVRbGJNeEZsVW5ZRExVTzBIb0kxK3FYTUNkMEQ0MW0wZk41Y1pNbkplcVc3SlFFbUEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MTk4NTYxCWZpbGU6UGFwb3RlXzAuMS4xM194NjQtc2V0dXAuZXhlCXZlcnNpb246MC4xLjEzCjNqUlIvRWQ2cWdmR1JWeHhua08zd0NKMTJzdmpWSlBwWTV0MzdEdDRNZHY3V2xFYVRzdjBsR3VRbDFFelhkREROM1dSYU1kVTUrVFg4dnFTVC9UQ0NnPT0K",
+      "url": "https://github.com/papotelabs/papote/releases/download/v0.1.13/Papote_0.1.13_x64-setup.exe"
+    }
+  }
+}
