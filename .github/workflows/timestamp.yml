@@ -1,0 +1,158 @@
+# Re-signs site/metadata/timestamp.json every day, so the release repository stays valid while
+# the release PC is off: a TUF timestamp lapses after 7 days, and installed Papotes then refuse
+# the repository. It holds only the timestamp key (the secret TUF_TIMESTAMP_KEY, the DER key in
+# base64). A leaked timestamp key can freeze or replay what was already signed, never sign new
+# content; the snapshot, targets and root keys never leave the release PC.
+#
+# The signer is papote-publish, built from papotelabs/papote at the commit the last release was
+# built from (signer/papote-commit, written by the release script), so it signs exactly as the
+# release PC does. The binary is cached per commit: only the first run after a release builds it
+# (about 15 minutes); the daily runs restore it in seconds.
+#
+# Its push does not start the Deploy workflow (pushes made with GITHUB_TOKEN start no workflow):
+# Deploy runs on this workflow's completion instead.
+name: Timestamp
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: timestamp
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  timestamp:
+    name: Re-sign the timestamp
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out the release repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: releases
+
+      - name: Read what to sign, and with what
+        id: plan
+        working-directory: releases
+        run: |
+          if [ ! -f site/metadata/timestamp.json ]; then
+            echo "::notice::Nothing is published yet: no timestamp to re-sign."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ ! -f signer/papote-commit ]; then
+            echo "::error::signer/papote-commit is missing: the release script writes it (release.mjs pages)."
+            exit 1
+          fi
+          commit=$(tr -d '[:space:]' < signer/papote-commit)
+          if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::signer/papote-commit does not hold a commit id."
+            exit 1
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      # papote-publish refuses an expired snapshot too; this says so before anything is built,
+      # and warns while there is still time to run `release.mjs refresh` on the release PC.
+      - name: Refuse an expired snapshot
+        if: steps.plan.outputs.skip == 'false'
+        working-directory: releases/site/metadata
+        run: |
+          node --input-type=module - <<'EOF'
+          import fs from "node:fs";
+          const now = Date.now();
+          const day = 24 * 60 * 60 * 1000;
+          const roots = fs.readdirSync(".").filter((f) => /^\d+\.root\.json$/.test(f)).sort((a, b) => parseInt(b) - parseInt(a));
+          const roles = [["snapshot", "snapshot.json", "release.mjs refresh --only snapshot"], ["targets", "targets.json", "release.mjs refresh"], ["root", roots[0], "a new root (rotate-root)"]];
+          let expired = false;
+          for (const [role, file, fix] of roles) {
+            const expires = Date.parse(JSON.parse(fs.readFileSync(file, "utf8")).signed.expires);
+            const days = Math.floor((expires - now) / day);
+            if (Number.isNaN(expires) || expires <= now) {
+              console.log(`::error::${role} (${file}) has expired: a new timestamp cannot mend that. Run ${fix} on the release PC.`);
+              expired = true;
+            } else if (days < 7) {
+              console.log(`::warning::${role} (${file}) expires in ${days} day(s), before the new timestamp: run ${fix} on the release PC.`);
+            }
+          }
+          if (expired) process.exit(1);
+          EOF
+
+      - name: Restore papote-publish
+        if: steps.plan.outputs.skip == 'false'
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/papote-publish
+          key: papote-publish-${{ runner.os }}-${{ steps.plan.outputs.commit }}
+
+      - name: Check out papotelabs/papote at the release's commit
+        if: steps.plan.outputs.skip == 'false' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: papotelabs/papote
+          ref: ${{ steps.plan.outputs.commit }}
+          path: papote
+          persist-credentials: false
+
+      - name: Build papote-publish
+        if: steps.plan.outputs.skip == 'false' && steps.cache.outputs.cache-hit != 'true'
+        working-directory: papote
+        run: |
+          toolchain=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$toolchain" --profile minimal --component rustfmt --component clippy
+          cargo build --locked --release -p papote-artifacts --bin papote-publish --target-dir "$RUNNER_TEMP/papote-target"
+          mkdir -p ~/papote-publish
+          cp "$RUNNER_TEMP/papote-target/release/papote-publish" ~/papote-publish/
+          ~/papote-publish/papote-publish --version
+
+      - name: Save papote-publish
+        if: steps.plan.outputs.skip == 'false' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/papote-publish
+          key: papote-publish-${{ runner.os }}-${{ steps.plan.outputs.commit }}
+
+      # The key exists only in this step, in a 0600 file under the runner's temp folder (outside
+      # the repository, where papote-publish refuses keys), removed when the step ends however it
+      # ends. papote-publish refuses a key the root does not list for the timestamp role.
+      - name: Re-sign the timestamp
+        if: steps.plan.outputs.skip == 'false'
+        env:
+          TUF_TIMESTAMP_KEY: ${{ secrets.TUF_TIMESTAMP_KEY }}
+        run: |
+          if [ -z "$TUF_TIMESTAMP_KEY" ]; then
+            echo "::error::The repository secret TUF_TIMESTAMP_KEY is not set (README.md)."
+            exit 1
+          fi
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/tuf-timestamp.XXXXXX")
+          trap 'shred -u "$key" 2>/dev/null || rm -f "$key"' EXIT
+          printf '%s' "$TUF_TIMESTAMP_KEY" | base64 --decode > "$key"
+          unset TUF_TIMESTAMP_KEY
+          ~/papote-publish/papote-publish --repo releases/site refresh --only timestamp --key "$key"
+
+      # A push refused means the release script pushed meanwhile: its timestamp is fresh, and the
+      # next run signs on top of it. Nothing is forced.
+      - name: Commit and push
+        if: steps.plan.outputs.skip == 'false'
+        working-directory: releases
+        run: |
+          version=$(node -p 'JSON.parse(require("fs").readFileSync("site/metadata/timestamp.json", "utf8")).signed.version')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/metadata/timestamp.json
+          git commit -q -m "Re-sign the timestamp (version $version)"
+          if ! git push -q origin HEAD:main; then
+            echo "::error::The push was refused: main moved (a release pushed meanwhile, with a fresh timestamp). Nothing was forced; the next run signs again."
+            exit 1
+          fi
