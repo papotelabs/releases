@@ -9,6 +9,7 @@ on:
   workflow_run:
     workflows: [Timestamp]
     types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -22,7 +23,14 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to GitHub Pages
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # After a Timestamp run, only a successful one on main, from this repository and not a pull
+    # request: the checkout below is main anyway, never the triggering run's code.
+    if: >-
+      github.event_name != 'workflow_run' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event != 'pull_request' &&
+        github.event.workflow_run.head_repository.full_name == github.repository
+      )
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
