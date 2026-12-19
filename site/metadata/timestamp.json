@@ -2,8 +2,8 @@
   "signed": {
     "_type": "timestamp",
     "spec_version": "1.0.0",
-    "version": 294,
-    "expires": "2026-12-25T20:16:35.257916900Z",
+    "version": 295,
+    "expires": "2026-12-26T10:03:31.344579540Z",
     "meta": {
       "snapshot.json": {
         "length": 626,
@@ -17,7 +17,7 @@
   "signatures": [
     {
       "keyid": "e9fbfa6b75b38b960e637f44c33e906de8f66d819594592d4d8225837a8ea209",
-      "sig": "89190c39f68a26414390be89249ce9711dbfdb6e806b0f589b08fbf57d25b4c4b3323f3c5016fa6a0528772691e552ab0d37d2a0b3b0d4f8adea58bc246c530b"
+      "sig": "9bda10ab623c6741616ff9b5cb915c7626524a8d03f56e47ebd9833f3ff954cf576641e5f6e3253007539d34b7ed84ff470e5b2e4b73cdf7bf075600852d710b"
     }
   ]
 }
